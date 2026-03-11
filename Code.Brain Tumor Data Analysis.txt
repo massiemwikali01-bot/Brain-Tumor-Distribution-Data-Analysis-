@@ -1,0 +1,61 @@
+Age Group = 
+VAR AgeValue = 'Brain_Tumor_Dataset_7814_Patients'[Age]RETURN
+SWITCH(
+    TRUE(),
+    AgeValue >= 0 && AgeValue <= 10, "0-10",
+    AgeValue >= 11 && AgeValue <= 20, "11-20",
+    AgeValue >= 21 && AgeValue <= 30, "21-30",
+    AgeValue >= 31 && AgeValue <= 40, "31-40",
+    AgeValue >= 41 && AgeValue <= 50, "41-50",
+    AgeValue >= 51 && AgeValue <= 60, "51-60",
+    AgeValue > 60, "60+",
+    "Unknown"
+)
+
+Avg Intake py = 
+VAR _StartYear =
+    YEAR ( MIN ( 'Brain_Tumor_Dataset_7814_Patients'[Diagnosis_Date] ) )
+VAR _EndYear =
+    YEAR ( MAX ( 'Brain_Tumor_Dataset_7814_Patients'[Diagnosis_Date] ) )
+VAR _NumYears = _EndYear - _StartYear + 1
+
+VAR _TotalPatients =
+    CALCULATE ( COUNTROWS ( 'Brain_Tumor_Dataset_7814_Patients' ) )
+
+RETURN
+    DIVIDE ( _TotalPatients, _NumYears )
+vs Avg Intake py = 
+VAR _CurrentIntake =
+    [Avg Intake py]
+VAR _OverallIntake =
+    CALCULATE (
+        [Avg Intake py],
+        ALL ( 'Brain_Tumor_Dataset_7814_Patients' )
+    )
+VAR _Diff = _CurrentIntake - _OverallIntake
+
+RETURN
+    SWITCH (
+        TRUE(),
+        _Diff > 0, UNICHAR(9650) & " " & FORMAT(_CurrentIntake, "0.0"),
+        _Diff < 0, UNICHAR(9660) & " " & FORMAT(_CurrentIntake, "0.0"),
+        FORMAT(_CurrentIntake, "0.0")
+    )
+
+
+
+Most Affected Group = 
+VAR AgeGroupCounts =
+    SUMMARIZE(
+        'Brain_Tumor_Dataset_7814_Patients',
+        'Brain_Tumor_Dataset_7814_Patients'[Age Group],
+        "PatientCount", DISTINCTCOUNT('Brain_Tumor_Dataset_7814_Patients'[Patient_ID])
+    )
+VAR TopGroup =
+    TOPN(1, AgeGroupCounts, [PatientCount], DESC)
+RETURN
+MAXX(TopGroup, 'Brain_Tumor_Dataset_7814_Patients'[Age Group])
+
+
+
+
